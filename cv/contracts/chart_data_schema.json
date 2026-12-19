@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Chart Data Schema v1.0.0",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "chart_id",
+    "chart_type",
+    "status",
+    "cells"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "chart_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "chart_type": {
+      "enum": [
+        null,
+        "v_bar",
+        "h_bar",
+        "line",
+        "pie",
+        "other"
+      ]
+    },
+    "status": {
+      "enum": [
+        "success",
+        "partial",
+        "failed",
+        "unsupported",
+        "unknown"
+      ]
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "category",
+          "series",
+          "series_id",
+          "value",
+          "provenance",
+          "method",
+          "confidence",
+          "status",
+          "abstention_reason",
+          "geometry"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "object",
+            "required": [
+              "raw",
+              "normalized"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "raw": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "normalized": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "series": {
+            "type": "object",
+            "required": [
+              "raw",
+              "normalized"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "raw": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "normalized": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "series_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "type": "object",
+            "required": [
+              "raw",
+              "value",
+              "unit",
+              "multiplier",
+              "scale_applied",
+              "unit_status",
+              "value_status",
+              "evidence"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "raw": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "value": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unit": {
+                "enum": [
+                  null,
+                  "count",
+                  "percent",
+                  "proportion",
+                  "percentage_point",
+                  "USD",
+                  "CAD",
+                  "AUD",
+                  "NZD",
+                  "EUR",
+                  "GBP",
+                  "kg",
+                  "g",
+                  "tonne",
+                  "tonne_CO2e",
+                  "year"
+                ]
+              },
+              "multiplier": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "exclusiveMinimum": 0
+              },
+              "scale_applied": {
+                "type": "boolean"
+              },
+              "unit_status": {
+                "enum": [
+                  "explicit",
+                  "unknown",
+                  "ambiguous",
+                  "conflict"
+                ]
+              },
+              "value_status": {
+                "enum": [
+                  "normalized",
+                  "missing",
+                  "ambiguous_format",
+                  "unknown_scale",
+                  "conflicting_scale"
+                ]
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "text",
+                    "unit",
+                    "multiplier"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "unit": {
+                      "enum": [
+                        null,
+                        "count",
+                        "percent",
+                        "proportion",
+                        "percentage_point",
+                        "USD",
+                        "CAD",
+                        "AUD",
+                        "NZD",
+                        "EUR",
+                        "GBP",
+                        "kg",
+                        "g",
+                        "tonne",
+                        "tonne_CO2e",
+                        "year"
+                      ]
+                    },
+                    "multiplier": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "provenance": {
+            "type": "object",
+            "required": [
+              "source",
+              "source_index",
+              "source_sha256"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_index": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "source_sha256": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          },
+          "method": {
+            "enum": [
+              "cv4",
+              "deplot",
+              "hybrid",
+              "other"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "status": {
+            "enum": [
+              "extracted",
+              "abstained"
+            ]
+          },
+          "abstention_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "geometry": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "coordinate_system",
+              "bbox"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "coordinate_system": {
+                "const": "image_pixels_xyxy"
+              },
+              "bbox": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

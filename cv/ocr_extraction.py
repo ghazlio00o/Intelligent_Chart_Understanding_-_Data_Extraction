@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from preprocessing import preprocess
 from chart_text_parser import annotation_references, estimate_roles, iou
+from chart_classifier import CLASSES, predict_chart, validate_classification
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CHECKPOINT = ROOT / 'models_cv2/resnet18_20261117_010609_069660.pt'
@@ -61,7 +62,7 @@ class OCRExtractor:
             except (OSError, ValueError) as error:
                 self.classifier_error = str(error)
 
-    def extract(self, path, variants=('original', 'clahe'), annotation=None):
+    def extract(self, path, variants=('original', 'clahe'), annotation=None, classification=None):
         path = Path(path)
         before = hashlib.sha256(path.read_bytes()).hexdigest()
         versions = preprocess(path)  # CV1, lecture seule, dimensions natives.
@@ -69,13 +70,14 @@ class OCRExtractor:
         start = time.monotonic()
         errors, warnings, detections = [], [], []
         chart_type, chart_probabilities = None, None
-        if self.classifier is not None:
+        if classification is not None:
+            chart_type, chart_probabilities = validate_classification(classification, self.classes or CLASSES)
+        elif self.classifier is not None:
             import torch
             from chart_classifier import load_image
             with torch.inference_mode():
-                probabilities = self.classifier(load_image(path).unsqueeze(0)).softmax(1)[0]
-            chart_type = self.classes[probabilities.argmax().item()]
-            chart_probabilities = dict(zip(self.classes, probabilities.tolist()))
+                chart_type, chart_probabilities = predict_chart(
+                    self.classifier, load_image(path).unsqueeze(0), self.classes)
         elif self.classifier_error:
             warnings.append('CV2 indisponible : ' + self.classifier_error)
         for variant in variants:
