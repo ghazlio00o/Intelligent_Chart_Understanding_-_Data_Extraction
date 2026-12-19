@@ -1,121 +1,31 @@
-# ChartQA: A Benchmark for Question Answering about Charts with Visual and Logical Reasoning
+# Chart2Data
 
-* Authors: Ahmed Masry, Do Long, Jia Qing Tan, Shafiq Joty, Enamul Hoque
+Chart2Data extrait des données de graphiques à barres et répond à des questions en français ou en anglais. Le pipeline combine classification, OCR, géométrie des barres et calibration des axes. Les courbes et secteurs restent hors du périmètre de l’extraction numérique.
 
-🚨 **New benchmark alert!** Check out our new [ChartQAPro](https://github.com/vis-nlp/ChartQAPro): a more diverse, challenging dataset for real-world chart question answering. 🧠📊
+**Branche de revue.** Le runtime CV historique reste bloqué par l’audit de sécurité. Ne pas installer les anciennes dépendances ni charger les poids existants. La branche ne fournit aucun nouvel environnement, modèle ou jeu de données. Les tests ci-dessous utilisent un interpréteur déjà approuvé.
 
-* Paper Link: [ChartQA](https://aclanthology.org/2022.findings-acl.177/)
-* If you are looking for powerful Chart Models, explore our latest models for chart understanding:
-    * [UniChart](https://github.com/vis-nlp/UniChart)
-        * A lightweight model (140M parameters) excelling in ChartQA, Chart-to-Table, Chart Summarization, and Open-ended QA.
-    * [ChartInstruct](https://github.com/vis-nlp/ChartInstruct)
-        * Our advanced Chart Large Language Model based on LLaVA, supporting LLama2 (7B) and Flan-T5-XL (3B). Perfect for a wide range of chart-related tasks.
-    * [ChartGemma](https://github.com/vis-nlp/ChartGemma)
-        * The state-of-the-art Chart LLM built on PaliGemma (3B), optimized for visual reasoning tasks. 	
-    * **All models are user-friendly and can be run with just a few lines of code. Public web demos are available! Check out their GitHub repositories for more details.**
+## Questions sur un export CV4
 
-## Updates
-* Added VisionTaPas Model
-* Added the Mask-RCNN training and inference codes to generate the visual features for VL-T5
-* Added the full ChartQA dataset (including the bounding boxes annotations)
-* Added T5 and VL-T5 models codes along with the instructions. 
-* Added the first version of the ChartQA dataset (does not have the annotations folder)
+Depuis la racine, avec Python et Pillow disponibles, utiliser uniquement des fichiers locaux de confiance. Indiquer explicitement l’image source pour éviter de suivre le chemin contenu dans l’export.
 
-## ChartQA Dataset
-### First Version (does not have the annotations folder)
-The ChartQA dataset is available in the ChartQA Dataset folder in this repository. 
-
-### Full Version (with the annotations folder)
-The full ChartQA dataset (including the annotations) can be downloaded from the following huggingface dataset: [Full ChartQA Dataset](https://huggingface.co/datasets/ahmed-masry/ChartQA). The dataset has the following structure:
-
-```
-├── ChartQA Dataset                   
-│   ├── train   
-│   │   ├── train_augmented.json # ChartQA-M (machine-generated) questions/answers. 
-│   │   ├── train_human.json     # ChartQA-H (human-authored) questions/answers. 
-│   │   ├── annotations           # Chart Images Annotations Folder
-│   │   │   ├── chart1_name.json
-│   │   │   ├── chart2_name.json
-│   │   │   ├── ...
-│   │   ├── png                   # Chart Images Folder
-│   │   │   ├── chart1_name.png
-│   │   │   ├── chart2_name.png
-│   │   │   ├── ...
-│   │   ├── tables                # Underlying Data Tables Folder
-│   │   │   ├── chart1_name.csv
-│   │   │   ├── chart2_name.csv
-│   │   │   ├── ...
-│   └── val  
-│   │   │   ...
-│   │   │   ...
-│   └── test  
-│   │   │   ...
-│   │   │   ...
-│   │   |   ...
+```sh
+python -B -m cv.qa --export extraction.json --source-image chart.png --review review.json --question 'Valeur "Atlas"'
 ```
 
- <strong>Note:</strong> In order to produce the annotations (e.g., bounding boxes) for the charts, we processed the SVG files of these charts automatically. However, some of the SVG files were corrupt/noisy/missing, so the provided annotations in this dataset are a bit noisy. Moreover, the Pew Research Centre chart images didn't have any SVG files when we crawled them. That's why we had to manually annotate them and use some heuristics to accelerate the annotation process. 
- 
-Each annotation json file has the following format (similar to [PlotQA](https://github.com/NiteshMethani/PlotQA/blob/master/PlotQA_Dataset.md) and [FigureQA](https://www.microsoft.com/en-us/research/project/figureqa-dataset/) datasets):
+La revue contient l’empreinte SHA-256 de l’image (`image_sha256`), sa structure (`structure`) et une justification visuelle (`evidence`). Les agrégats complets exigent aussi les identités visibles. Voir les [cas de test](cv/test_day9_qa.py).
+
+La CLI vérifie l’image, les boîtes, les catégories et les graduations avant de rendre une réponse chiffrée. Elle s’abstient notamment si une série groupée ne peut pas être reliée à son symbole. Les contrôles de cohérence ne prouvent ni l’authenticité de la revue ni la fidélité de l’OCR aux pixels. En Python, appeler explicitement [enforce_visual_evidence](cv/qa/visual_evidence.py) après `run_export` pour appliquer ces contrôles.
+
+## Validation
+
+```sh
+python -B -m unittest cv.contracts.test_contracts cv.benchmark.test_benchmark cv.benchmark.test_day6_evaluation cv.benchmark.test_matcher_v2
 ```
-models: a list of dictionaries where each dictionary contains the following keys:
-    **For bar and line charts**
-      name: The Legend Label of the data points (bars, line).
-      color: Color of the data points (bars, line). 
-      bboxes: Bounding boxes of the data points (bars, line segments)
-      x: x-value of the datapoints.
-      y: y-value of the datapoints.
-     ** Pie Charts **
-      name: The label of the pie slice
-			color: Color of the pie slice.
-			bbox: Bounding box of the pie slice
-			value: Value of the pie slice
-			text_label: Text label of the pie slice
-			text_bbox: Bounding box of the text label
-      points: Coordinates of the start/end/center points of the pie slice. 
 
-type: Chart Type (v_bar, h_bar, line, pie).
+Les tests de rejeu des jours 9 et 11 utilisent des exports locaux non distribués sous `results/benchmark/`. Le jour 11 vérifie notamment les abstentions en cas d’image incohérente ou de calibration instable. Une évaluation indépendante depuis les pixels reste nécessaire.
 
-general_figure_info: It is a dictionary containng the following keys-
-		title: Bounding box and the text corresponding to the title of the plot.
-		x_axis: Bounding boxes, axis labels corresponding to the x-axis of the chart image.
-		y_axis: Bounding boxes, axis labels corresponding to the y-axis of the chart image.
-		legend: Bounding boxes, axis labels corresponding to the legend of the chart image.
-		figure_info: Bounding box corresponding to the plot area of the chart image.
-```
-## Models
+## Documentation
 
-### VL-T5
-Please refer to [VL-T5](https://github.com/vis-nlp/ChartQA/tree/main/Models/VL-T5)
-
-### T5 
-Please refer to [T5](https://github.com/vis-nlp/ChartQA/tree/main/Models/T5)
-
-### VisionTapas
-Please refer to [VisionTapas](https://github.com/vis-nlp/ChartQA/tree/main/Models/VisionTapas)
-
-# Contact
-If you have any questions about this work, please contact **Ahmed Masry** using the following email address: **amasry17@ku.edu.tr**.
-Please note that my school email which was mentioned in the paper (**masry20@yorku.ca**) has been deactivated since I have already graduated. 
-
-# Reference
-Please cite our paper if you use our models or dataset in your research. 
-
-```
-@inproceedings{masry-etal-2022-chartqa,
-    title = "{C}hart{QA}: A Benchmark for Question Answering about Charts with Visual and Logical Reasoning",
-    author = "Masry, Ahmed  and
-      Long, Do  and
-      Tan, Jia Qing  and
-      Joty, Shafiq  and
-      Hoque, Enamul",
-    booktitle = "Findings of the Association for Computational Linguistics: ACL 2022",
-    month = may,
-    year = "2022",
-    address = "Dublin, Ireland",
-    publisher = "Association for Computational Linguistics",
-    url = "https://aclanthology.org/2022.findings-acl.177",
-    doi = "10.18653/v1/2022.findings-acl.177",
-    pages = "2263--2279",
-}
-```
+- [Architecture CV](ARCHITECTURE.md) et [documentation ChartQA amont](CHARTQA_UPSTREAM_README.md)
+- [Contrat Chart Data](docs/CHART_DATA_CONTRACT.md) et [interface CV–NLP](docs/CV_NLP_INTERFACE.md)
+- [Benchmark](cv/benchmark/README.md), [appariement](docs/MATCHER_V2_PROTOCOL.md) et [protocole indépendant](docs/FINAL_EVALUATION_PROTOCOL.md)
