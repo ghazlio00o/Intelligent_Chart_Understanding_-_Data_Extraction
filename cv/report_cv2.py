@@ -2,7 +2,7 @@
 import json
 import csv
 from pathlib import Path
-from chart_classifier import ROOT, CLASSES
+from chart_classifier import ROOT, CLASSES, portable_path, resolve_checkpoint_path
 
 
 def main():
@@ -16,17 +16,25 @@ def main():
                       retained_splits[r['pixel_sha256']] != r['split'] for r in quality['rejected'])
     runs = [(p, json.loads(p.read_text())) for p in sorted(results.glob('train_*/run_summary.json'))]
     full_path, full = next((p, r) for p, r in reversed(runs) if r['counts']['train'] == sum(quality['distribution']['train'].values()))
-    checkpoint = Path(full['checkpoint'])
+    checkpoint = resolve_checkpoint_path(full['checkpoint'])
     tests = [(p, json.loads(p.read_text())) for p in sorted(results.glob('test_*/metrics.json'))]
-    test_path, test = next((p, r) for p, r in reversed(tests) if Path(r['checkpoint']) == checkpoint)
+    test_path, test = next((p, r) for p, r in reversed(tests)
+                           if resolve_checkpoint_path(r['checkpoint']) == checkpoint)
     pilot_path, pilot = next((p, r) for p, r in runs if r['counts']['train'] == 32)
     history = json.loads((full_path.parent / 'history.json').read_text())
     chosen = history[test['selected_epoch'] - 1]
+    full_report = dict(full)
+    full_report['checkpoint'] = portable_path(checkpoint)
+    test_report = dict(test)
+    test_report['checkpoint'] = portable_path(checkpoint)
+    pilot_report = dict(pilot)
+    if pilot_report.get('checkpoint'):
+        pilot_report['checkpoint'] = portable_path(resolve_checkpoint_path(pilot_report['checkpoint']))
     report = {'source': quality['source'], 'usable_images': quality['usable_images'],
               'distribution': quality['distribution'], 'excluded': len(quality['rejected']),
               'cross_split_duplicates_excluded': cross_split,
-              'pilot': pilot, 'full_training': full, 'selected_validation': chosen,
-              'test': test, 'training_results': str(full_path.parent.relative_to(ROOT)),
+              'pilot': pilot_report, 'full_training': full_report, 'selected_validation': chosen,
+              'test': test_report, 'training_results': str(full_path.parent.relative_to(ROOT)),
               'test_results': str(test_path.parent.relative_to(ROOT))}
     (results / 'final_report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     table = '\n'.join('| ' + s + ' | ' + ' | '.join(str(quality['distribution'][s][c]) for c in CLASSES)
@@ -34,7 +42,7 @@ def main():
     class_table = '\n'.join(f"| {c} | {test['classification_report'][c]['precision']:.4f} | "
                            f"{test['classification_report'][c]['recall']:.4f} | {test['classification_report'][c]['f1-score']:.4f} | "
                            f"{test['classification_report'][c]['support']:.0f} |" for c in CLASSES)
-    relative_checkpoint = checkpoint.relative_to(ROOT).as_posix()
+    relative_checkpoint = portable_path(checkpoint)
     train_dir = full_path.parent.relative_to(ROOT).as_posix()
     test_dir = test_path.parent.relative_to(ROOT).as_posix()
     text = f'''# CV2 — Classification des graphiques : résultats réels

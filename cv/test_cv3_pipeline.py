@@ -12,6 +12,21 @@ from ocr_extraction import ROOT, OCRExtractor, create_reader, deduplicate, save_
 from evaluate_ocr import edit_distance, score_image
 
 
+def resolve_test_image(result):
+    """Resolve historical exports against this checkout, then enforce their hash."""
+    image_name = result.get('image')
+    if not image_name or Path(image_name).name != image_name:
+        raise AssertionError(f"Nom d'image CV3 absent ou non sûr : {image_name!r}")
+    source = ROOT / 'ChartQA Dataset' / 'test' / 'png' / image_name
+    if not source.is_file():
+        raise FileNotFoundError(f"Image CV3 absente du dépôt : {source}")
+    expected = result.get('source_sha256')
+    actual = hashlib.sha256(source.read_bytes()).hexdigest()
+    if not expected or actual != expected:
+        raise AssertionError(f"SHA256 différent pour {source} : attendu {expected}, obtenu {actual}")
+    return source
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evaluation', type=Path)
@@ -32,7 +47,7 @@ def main():
         result = json.loads(path.read_text(encoding='utf-8'))
         assert not result['errors'], result['errors']
         assert result['chart_type'] in ('v_bar','h_bar','line','pie')
-        assert hashlib.sha256(Path(result['source']).read_bytes()).hexdigest() == result['source_sha256']
+        resolve_test_image(result)
         with Image.open(path.with_name(path.stem+'_boxes.png')) as image:
             assert image.size == (result['width'],result['height'])
         for text in result['texts']:

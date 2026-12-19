@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "dataset": "ChartQA",
+  "annotation_revision": "af8b6f5c08c95085271561c2a3f9d15f2b5a9031",
+  "record_fields": {
+    "chart_id": "PNG/CSV stem",
+    "partition": "development | validation | final_test",
+    "source_split": "ChartQA train | val | test",
+    "image": "root-relative path",
+    "image_sha256": "SHA-256 of decoded RGB dimensions and pixels",
+    "table": "root-relative CSV path; numeric rows omitted for final_test",
+    "annotation": "root-relative official annotation JSON path",
+    "annotation_revision": "pinned ChartQA revision",
+    "chart_type": "official chart type",
+    "reference_rows": [
+      {
+        "chart_id": "string",
+        "category": "string or null",
+        "series": "string or null",
+        "value": "number or null",
+        "unit": "explicit unit or null",
+        "unit_source": "CSV or official axis tick labels",
+        "raw_value": "original CSV string"
+      }
+    ],
+    "final_test_sealed": "boolean"
+  },
+  "matching_policy": {
+    "labels": "exact normalized labels only",
+    "values_used_for_matching": false,
+    "ambiguous_duplicate_keys": "left unmatched"
+  }
+}

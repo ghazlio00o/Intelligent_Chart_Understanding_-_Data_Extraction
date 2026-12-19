@@ -70,6 +70,29 @@ def synthetic_cases():
             'nonlinear_rejected':'PASS','stacked_rejected':'PASS','blank_rejected':'PASS','strict_numeric_parser':'PASS'}
 
 
+def resolve_source(result):
+    """Resolve historical absolute paths within this checkout and verify SHA256."""
+    image_name = result.get('image')
+    expected = result.get('source_sha256')
+    if not image_name or Path(image_name).name != image_name or not expected:
+        raise AssertionError('Source export CV4 invalide : nom ou SHA256 manquant')
+    old_source = Path(result.get('source', ''))
+    parts = old_source.parts
+    if 'ChartQA Dataset' in parts:
+        index = parts.index('ChartQA Dataset')
+        candidate = ROOT.joinpath(*parts[index:])
+        if candidate.is_file() and hashlib.sha256(candidate.read_bytes()).hexdigest() == expected:
+            return candidate
+    matches = []
+    for split in ('train', 'val', 'test'):
+        candidate = ROOT / 'ChartQA Dataset' / split / 'png' / image_name
+        if candidate.is_file() and hashlib.sha256(candidate.read_bytes()).hexdigest() == expected:
+            matches.append(candidate)
+    if len(matches) != 1:
+        raise AssertionError(f'Image source CV4 non résolue/univoque pour {image_name}: {len(matches)} correspondances')
+    return matches[0]
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evaluation',type=Path)
@@ -105,7 +128,7 @@ def main():
             path=Path(entry['prediction_folder'])
             result=json.loads((path/'extraction.json').read_text(encoding='utf-8'))
             assert result['reference_data_used_for_prediction'] is False
-            assert hashlib.sha256(Path(result['source']).read_bytes()).hexdigest()==result['source_sha256']
+            assert hashlib.sha256(resolve_source(result).read_bytes()).hexdigest()==result['source_sha256']
             data=pd.read_csv(path/'data.csv')
             assert len(data)==len(result['rows'])
             assert int(pd.to_numeric(data['value'],errors='coerce').notna().sum())==entry['extracted_values']
